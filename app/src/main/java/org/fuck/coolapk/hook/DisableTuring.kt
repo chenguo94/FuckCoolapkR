@@ -18,8 +18,9 @@ import org.fuck.coolapk.utils.log
  * 命中图灵盾特征时直接返回（param.result = null），使原加载不执行，
  * 从而跳过 so 映射与 JNI_OnLoad，达到加速目的。
  *
- * 默认开启；可在模块设置里关闭（key: disableTuring）。
- * 若关闭后 so 仍被加载，属预期行为；若开启后账号风控异常，请关闭本开关。
+ * 默认关闭（key: disableTuring）。原因：全局 hook java.lang.System 的方法会干扰宿主
+ * so 加载链路，实测触发酷安 16.7+ 反篡改检测并导致进程反复自杀。仅在明确知晓风险时开启。
+ * 若开启后 so 仍被加载，或出现闪退，请关闭本开关。
  */
 class DisableTuring : BaseHook() {
 
@@ -39,9 +40,10 @@ class DisableTuring : BaseHook() {
     }
 
     override fun init() {
-        // 默认开启：未设置该 key 时视为 true
-        val enabled = runCatching { OwnSP.ownSP.getBoolean("disableTuring", true) }
-            .getOrDefault(true)
+        // 默认关闭：System.load/loadLibrary 的全局 before 钩子会干扰宿主 so 加载链路，
+        // 触发酷安 16.7+ 的反篡改检测并导致进程自杀（实测）。仅在用户明确开启时启用。
+        val enabled = runCatching { OwnSP.ownSP.getBoolean("disableTuring", false) }
+            .getOrDefault(false)
 
         if (!enabled) {
             log("DisableTuring: disabled by settings")
