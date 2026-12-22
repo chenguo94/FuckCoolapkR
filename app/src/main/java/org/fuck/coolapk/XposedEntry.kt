@@ -27,6 +27,7 @@ import org.fuck.coolapk.config.CustomRuleConfig
 import org.fuck.coolapk.hook.CheckFeedStatus
 import org.fuck.coolapk.hook.DisableBugly
 import org.fuck.coolapk.hook.DisableShuzilm
+import org.fuck.coolapk.hook.DisableTuring
 import org.fuck.coolapk.hook.DisableURLTracking
 import org.fuck.coolapk.hook.DisableUmeng
 import org.fuck.coolapk.hook.FeedPostChecker
@@ -111,6 +112,7 @@ class XposedEntry: IXposedHookLoadPackage {
                 RemoveAuditWatermark(), // 去除审核水印
                 RemoveSharePanelItem(), // 精简分享面板
                 DisableShuzilm(),
+                DisableTuring(), // 屏蔽图灵盾风控 so 加载，加速冷启动
                 TestHook()
             )
             if (!lpparam.processName.contains("xg_vip_service")) {

@@ -1,0 +1,85 @@
+name: Build FuckCoolapkR
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'app/**'
+      - 'buildSrc/**'
+      - 'libs/**'
+      - 'stub/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle/**'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK 25.2.9519653 and CMake 3.18.1
+        run: |
+          sdkmanager "ndk;25.2.9519653" "cmake;3.18.1"
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
+      - name: Generate temporary signing key
+        run: |
+          keytool -genkeypair -v \
+            -keystore app/FuckCoolapkR.jks \
+            -alias coolapk \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass 123456 -keypass 123456 \
+            -dname "CN=FuckCoolapkR, OU=Dev, O=Dev, L=NA, ST=NA, C=CN"
+          cat > local.properties <<EOF
+          sdk.dir=$ANDROID_HOME
+          KEYSTORE_PASSWORD=123456
+          KEY_ALIAS=coolapk
+          KEY_PASSWORD=123456
+          EOF
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build release APK
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Locate and name APK
+        run: |
+          APK=$(find app/build/outputs/apk -name '*.apk' | head -n 1)
+          echo "APK=$APK"
+          cp "$APK" "app/build/FuckCoolapkR-release.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FuckCoolapkR-release
+          path: app/build/FuckCoolapkR-release.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: turing-block-${{ github.run_number }}
+          name: FuckCoolapkR (图灵盾屏蔽) build ${{ github.run_number }}
+          body: |
+            自动编译产物。改动：新增 DisableTuring hook，屏蔽图灵盾 so 加载以加速冷启动。
+            提交：${{ github.sha }}
+          files: app/build/FuckCoolapkR-release.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
