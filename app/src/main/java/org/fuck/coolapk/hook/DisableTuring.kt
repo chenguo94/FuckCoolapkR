@@ -9,7 +9,7 @@ import org.fuck.coolapk.utils.log
 /**
  * 屏蔽腾讯图灵盾（Turing / YAQ）风控 so 的动态加载，以缩短冷启动时间。
  *
- * 酷安在启动阶段会动态下载并加载以下 so（位于 app_e_qq_com_plugin_*/ 下）：
+ * 酷安在启动阶段会动态下载并加载以下 so（位于 app_e_qq_com_plugin 插件目录下）：
  *   libyaqpro.*.so / libyaqbasic.*.so / libturingau.*.so
  * 这些 so 由 Java 层通过 System.load(绝对路径) 加载，其 JNI_OnLoad 在主线程
  * 做大量风控初始化，是冷启动 Skipped frames / 主线程卡死的来源之一。
