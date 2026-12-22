@@ -15,28 +15,33 @@ on:
       - 'gradle/**'
       - '.github/workflows/build.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout (with submodules)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           submodules: recursive
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # ubuntu-latest 已预装 Android SDK 且 licenses 已接受。
+      # 不使用 android-actions/setup-android：其默认 packages 含已下架的
+      # legacy 'tools' 包，cmdline-tools 16.0 下 sdkmanager 会 exit 1。
       - name: Install NDK 25.2.9519653 and CMake 3.18.1
         run: |
-          sdkmanager "ndk;25.2.9519653" "cmake;3.18.1"
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          SDKMGR=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          echo "sdkmanager: $SDKMGR"
+          (yes | "$SDKMGR" --licenses >/dev/null 2>&1) || true
+          "$SDKMGR" "ndk;25.2.9519653" "cmake;3.18.1"
 
       - name: Generate temporary signing key
         run: |
@@ -81,5 +86,3 @@ jobs:
             自动编译产物。改动：新增 DisableTuring hook，屏蔽图灵盾 so 加载以加速冷启动。
             提交：${{ github.sha }}
           files: app/build/FuckCoolapkR-release.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
