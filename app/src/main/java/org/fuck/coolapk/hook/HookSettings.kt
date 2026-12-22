@@ -162,7 +162,7 @@ class HookSettings: BaseHook() {
                 addView(textWithSwitch("去除动态审核水印", "removeAuditWatermark"))
                 addView(textWithSwitch("禁用Bugly", "disableBugly"))
                 addView(textWithSwitch("禁用Umeng", "disableUmeng"))
-                addView(textWithSwitch("屏蔽图灵盾(加速启动)", "disableTuring", true))
+                addView(textWithSwitch("屏蔽图灵盾(加速启动,默认关/开启可能导致闪退)", "disableTuring", false))
                 addView(text("精简首页底部按钮", onClickListener = { showRemoveBottomNavigationDialog() }))
                 addView(text("精简搜索界面", onClickListener = { showRemoveSearchActivityItemDialog() }))
                 addView(text("精简分享面板", onClickListener = { showRemoveSharePanelItemDialog() }))
